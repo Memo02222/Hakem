@@ -8,7 +8,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 
 import 'firebase_options.dart';
 import 'core/theme/app_theme.dart';
-import 'core/localization/app_localizations.dart';
 import 'core/router/app_router.dart';
 import 'data/repositories/firestore_history_repository.dart';
 import 'data/repositories/settings_repository.dart';
@@ -58,17 +57,12 @@ class HakeemElzamanApp extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final themeMode = ref.watch(themeModeProvider);
-    final locale = ref.watch(localeProvider);
-
     return MaterialApp.router(
-      title: AppLocalizations.of(context, locale).appName,
+      title: 'حكيم الزمان',
       debugShowCheckedModeBanner: false,
-      theme: AppTheme.light,
-      darkTheme: AppTheme.dark,
-      themeMode: themeMode,
-      locale: locale,
-      supportedLocales: const [Locale('ar'), Locale('en')],
+      theme: AppTheme.theme,
+      locale: const Locale('ar'),
+      supportedLocales: const [Locale('ar')],
       localizationsDelegates: const [
         GlobalMaterialLocalizations.delegate,
         GlobalWidgetsLocalizations.delegate,

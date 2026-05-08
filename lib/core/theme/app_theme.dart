@@ -2,118 +2,91 @@ import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
 class AppTheme {
-  // Light Theme Colors
-  static const Color _lightBg = Color(0xFFFDF8EE);
-  static const Color _lightPrimary = Color(0xFF5C3A21);
-  static const Color _lightSecondary = Color(0xFF8B5A2B);
-  static const Color _lightAccent = Color(0xFFD2B48C);
-  static const Color _lightSurface = Colors.white;
+  // Brand Colors
+  static const Color primaryEmerald = Color(0xFF10B981);
+  static const Color deepEmerald = Color(0xFF064E3B);
+  static const Color midnightTeal = Color(0xFF022C22);
+  static const Color goldAccent = Color(0xFFF59E0B);
+  static const Color softGold = Color(0xFFFDE68A);
+  static const Color glassWhite = Color(0x1AFFFFFF);
+  static const Color surfaceTeal = Color(0xFF065F46);
 
-  // Dark Theme Colors
-  static const Color _darkBg = Color(0xFF1A120B);
-  static const Color _darkPrimary = Color(0xFFE5C07B);
-  static const Color _darkSecondary = Color(0xFFD19A3E);
-  static const Color _darkAccent = Color(0xFF8B5A2B);
-  static const Color _darkSurface = Color(0xFF2C1E16);
-
-  static ThemeData get light {
-    return ThemeData(
-      useMaterial3: true,
-      brightness: Brightness.light,
-      colorScheme: const ColorScheme.light(
-        primary: _lightPrimary,
-        secondary: _lightSecondary,
-        surface: _lightSurface,
-        onPrimary: _lightBg,
-        onSurface: _lightPrimary,
-        tertiary: _lightAccent,
-      ),
-      scaffoldBackgroundColor: _lightBg,
-      appBarTheme: const AppBarTheme(
-        backgroundColor: Colors.transparent,
-        elevation: 0,
-        iconTheme: IconThemeData(color: _lightPrimary),
-      ),
-      textTheme: GoogleFonts.cairoTextTheme().apply(
-        bodyColor: const Color(0xFF3E2723),
-        displayColor: _lightPrimary,
-      ),
-      elevatedButtonTheme: ElevatedButtonThemeData(
-        style: ElevatedButton.styleFrom(
-          backgroundColor: _lightPrimary,
-          foregroundColor: _lightBg,
-          elevation: 4,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-        ),
-      ),
-      inputDecorationTheme: InputDecorationTheme(
-        filled: true,
-        fillColor: _lightSurface,
-        border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
-        ),
-        hintStyle: GoogleFonts.cairo(color: Colors.grey.shade500),
-      ),
-    );
-  }
-
-  static ThemeData get dark {
+  static ThemeData get theme {
     return ThemeData(
       useMaterial3: true,
       brightness: Brightness.dark,
+      scaffoldBackgroundColor: midnightTeal,
       colorScheme: const ColorScheme.dark(
-        primary: _darkPrimary,
-        secondary: _darkSecondary,
-        surface: _darkSurface,
-        onPrimary: _darkBg,
-        onSurface: _lightBg,
-        tertiary: _darkAccent,
+        primary: primaryEmerald,
+        secondary: goldAccent,
+        surface: surfaceTeal,
+        onPrimary: Colors.white,
+        onSurface: Colors.white,
+        tertiary: softGold,
       ),
-      scaffoldBackgroundColor: _darkBg,
+      textTheme: GoogleFonts.cairoTextTheme(ThemeData.dark().textTheme).apply(
+        bodyColor: Colors.white.withOpacity(0.9),
+        displayColor: softGold,
+      ),
       appBarTheme: const AppBarTheme(
         backgroundColor: Colors.transparent,
         elevation: 0,
-        iconTheme: IconThemeData(color: _darkPrimary),
-      ),
-      textTheme: GoogleFonts.cairoTextTheme(ThemeData.dark().textTheme).apply(
-        bodyColor: const Color(0xFFE0D4C3),
-        displayColor: _darkPrimary,
+        centerTitle: true,
+        iconTheme: IconThemeData(color: softGold),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: _darkPrimary,
-          foregroundColor: _darkBg,
-          elevation: 4,
-          padding: const EdgeInsets.symmetric(vertical: 16),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          backgroundColor: primaryEmerald,
+          foregroundColor: midnightTeal,
+          elevation: 8,
+          shadowColor: primaryEmerald.withOpacity(0.4),
+          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 32),
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+          textStyle: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 18),
         ),
       ),
       inputDecorationTheme: InputDecorationTheme(
         filled: true,
-        fillColor: _darkSurface,
+        fillColor: glassWhite,
         border: OutlineInputBorder(
-          borderRadius: BorderRadius.circular(16),
-          borderSide: BorderSide.none,
+          borderRadius: BorderRadius.circular(24),
+          borderSide: BorderSide(color: primaryEmerald.withOpacity(0.3)),
         ),
-        hintStyle: GoogleFonts.cairo(color: Colors.grey.shade600),
+        enabledBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(24),
+          borderSide: BorderSide(color: primaryEmerald.withOpacity(0.1)),
+        ),
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(24),
+          borderSide: const BorderSide(color: primaryEmerald, width: 2),
+        ),
+        hintStyle: GoogleFonts.cairo(color: Colors.white.withOpacity(0.4)),
+        prefixIconColor: primaryEmerald,
+      ),
+      cardTheme: CardThemeData(
+        color: glassWhite,
+        elevation: 0,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(28),
+          side: BorderSide(color: Colors.white.withOpacity(0.1)),
+        ),
       ),
     );
   }
 
-  // Common Gradients
-  static LinearGradient lightGradient = const LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0xFF5C3A21), Color(0xFF8B5A2B), Color(0xFFF4E4BC)],
-    stops: [0.0, 0.3, 1.0],
+  // Modern Gradients
+  static const LinearGradient mainGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [midnightTeal, deepEmerald, midnightTeal],
   );
 
-  static LinearGradient darkGradient = const LinearGradient(
-    begin: Alignment.topCenter,
-    end: Alignment.bottomCenter,
-    colors: [Color(0xFF110B07), Color(0xFF1A120B), Color(0xFF2C1E16)],
-    stops: [0.0, 0.5, 1.0],
+  static const LinearGradient glassGradient = LinearGradient(
+    begin: Alignment.topLeft,
+    end: Alignment.bottomRight,
+    colors: [
+      Colors.white12,
+      Colors.white10,
+    ],
   );
 }

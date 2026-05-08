@@ -2,12 +2,12 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:flutter_animate/flutter_animate.dart';
+import 'package:flutter_markdown/flutter_markdown.dart';
 
-import '../../core/localization/app_localizations.dart';
+import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../data/models/history_entry_model.dart';
 import '../../domain/providers/history_provider.dart';
-import '../../domain/providers/settings_provider.dart';
 
 class HistoryScreen extends ConsumerWidget {
   const HistoryScreen({super.key});
@@ -15,41 +15,36 @@ class HistoryScreen extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final entries = ref.watch(historyProvider);
-    final locale = ref.watch(localeProvider);
-    final strings = AppLocalizations.of(context, locale);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: Text(
-          strings.historyTitle,
-          style: GoogleFonts.amiri(
-            fontSize: 24,
+          AppStrings.historyTitle,
+          style: GoogleFonts.cairo(
+            fontSize: 22,
             fontWeight: FontWeight.bold,
             color: theme.colorScheme.tertiary,
           ),
         ),
-        iconTheme: IconThemeData(color: theme.colorScheme.tertiary),
         actions: [
           if (entries.isNotEmpty)
             IconButton(
               icon: const Icon(Icons.delete_sweep_rounded),
-              onPressed: () => _clearAll(context, ref, strings),
-              tooltip: strings.clearHistory,
+              onPressed: () => _clearAll(context, ref),
+              tooltip: AppStrings.clearHistory,
             ),
         ],
       ),
       body: Container(
-        decoration: BoxDecoration(
-          gradient: isDark ? AppTheme.darkGradient : AppTheme.lightGradient,
-        ),
+        decoration: const BoxDecoration(gradient: AppTheme.mainGradient),
         child: SafeArea(
           child: entries.isEmpty
-              ? _buildEmptyState(strings)
+              ? _buildEmptyState(theme)
               : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(16, 16, 16, 32),
+                  padding: const EdgeInsets.fromLTRB(20, 16, 20, 32),
+                  physics: const BouncingScrollPhysics(),
                   itemCount: entries.length,
                   itemBuilder: (context, index) {
                     final entry = entries[index];
@@ -65,21 +60,27 @@ class HistoryScreen extends ConsumerWidget {
     );
   }
 
-  Future<void> _clearAll(BuildContext context, WidgetRef ref, AppStrings strings) async {
+  Future<void> _clearAll(BuildContext context, WidgetRef ref) async {
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
-        title: Text(strings.clearHistory, style: GoogleFonts.amiri(fontWeight: FontWeight.bold)),
-        content: Text(strings.clearHistoryDesc, style: GoogleFonts.cairo()),
+        backgroundColor: AppTheme.deepEmerald,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(AppStrings.clearHistory, style: GoogleFonts.cairo(fontWeight: FontWeight.bold, color: Colors.white)),
+        content: Text(AppStrings.clearHistoryDesc, style: GoogleFonts.cairo(color: Colors.white70)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(context, false),
-            child: Text(strings.cancel, style: GoogleFonts.cairo()),
+            child: Text(AppStrings.cancel, style: GoogleFonts.cairo(color: Colors.white54)),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            ),
             onPressed: () => Navigator.pop(context, true),
-            child: Text(strings.clear, style: GoogleFonts.cairo(color: Colors.white)),
+            child: Text(AppStrings.clear, style: GoogleFonts.cairo(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
@@ -89,19 +90,26 @@ class HistoryScreen extends ConsumerWidget {
     }
   }
 
-  Widget _buildEmptyState(AppStrings strings) {
+  Widget _buildEmptyState(ThemeData theme) {
     return Center(
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Icon(Icons.history_toggle_off_rounded, size: 80, color: Colors.white.withValues(alpha: 0.3)),
-          const SizedBox(height: 16),
+          Container(
+            padding: const EdgeInsets.all(32),
+            decoration: BoxDecoration(
+              color: Colors.white.withOpacity(0.05),
+              shape: BoxShape.circle,
+            ),
+            child: Icon(Icons.history_toggle_off_rounded, size: 80, color: theme.colorScheme.primary.withOpacity(0.3)),
+          ),
+          const SizedBox(height: 24),
           Text(
-            strings.noHistory,
-            style: GoogleFonts.amiri(fontSize: 22, color: Colors.white.withValues(alpha: 0.7)),
+            AppStrings.noHistory,
+            style: GoogleFonts.cairo(fontSize: 20, color: Colors.white.withOpacity(0.6), fontWeight: FontWeight.bold),
           ),
         ],
-      ).animate().fadeIn(duration: 600.ms).scale(),
+      ).animate().fadeIn(duration: 600.ms).scale(begin: const Offset(0.9, 0.9)),
     );
   }
 }
@@ -122,14 +130,14 @@ class _HistoryCard extends StatelessWidget {
       direction: DismissDirection.endToStart,
       onDismissed: (_) => onDelete(),
       background: Container(
-        margin: const EdgeInsets.only(bottom: 12),
-        padding: const EdgeInsets.symmetric(horizontal: 20),
+        margin: const EdgeInsets.only(bottom: 16),
+        padding: const EdgeInsets.symmetric(horizontal: 24),
         decoration: BoxDecoration(
-          color: Colors.redAccent,
-          borderRadius: BorderRadius.circular(16),
+          color: Colors.redAccent.withOpacity(0.8),
+          borderRadius: BorderRadius.circular(24),
         ),
         alignment: Alignment.centerRight,
-        child: const Icon(Icons.delete_outline, color: Colors.white, size: 30),
+        child: const Icon(Icons.delete_sweep_rounded, color: Colors.white, size: 32),
       ),
       child: GestureDetector(
         onTap: () {
@@ -141,60 +149,53 @@ class _HistoryCard extends StatelessWidget {
           );
         },
         child: Container(
-          margin: const EdgeInsets.only(bottom: 12),
-          padding: const EdgeInsets.all(16),
+          margin: const EdgeInsets.only(bottom: 16),
+          padding: const EdgeInsets.all(20),
           decoration: BoxDecoration(
-            color: theme.colorScheme.surface,
-            borderRadius: BorderRadius.circular(16),
-            border: Border.all(color: theme.colorScheme.secondary.withValues(alpha: 0.3), width: 1.5),
-            boxShadow: [
-              BoxShadow(
-                color: Colors.black.withValues(alpha: 0.1),
-                blurRadius: 8,
-                offset: const Offset(0, 4),
-              ),
-            ],
+            color: Colors.white.withOpacity(0.05),
+            borderRadius: BorderRadius.circular(24),
+            border: Border.all(color: Colors.white.withOpacity(0.1)),
           ),
           child: Row(
             children: [
               Container(
-                width: 48,
-                height: 48,
+                width: 56,
+                height: 56,
                 decoration: BoxDecoration(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.1),
+                  gradient: LinearGradient(
+                    colors: [theme.colorScheme.primary.withOpacity(0.2), theme.colorScheme.primary.withOpacity(0.1)],
+                  ),
                   shape: BoxShape.circle,
                 ),
-                child: Icon(Icons.person_rounded, color: theme.colorScheme.primary, size: 26),
+                child: Icon(Icons.person_rounded, color: theme.colorScheme.primary, size: 28),
               ),
-              const SizedBox(width: 14),
+              const SizedBox(width: 16),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
                       entry.figureName,
-                      style: GoogleFonts.amiri(fontSize: 20, fontWeight: FontWeight.bold, color: theme.colorScheme.onSurface),
+                      style: GoogleFonts.cairo(fontSize: 18, fontWeight: FontWeight.bold, color: Colors.white),
                     ),
                     const SizedBox(height: 4),
-                    Row(
-                      children: [
-                        const Icon(Icons.smart_toy_rounded, size: 14, color: Colors.grey),
-                        const SizedBox(width: 4),
-                        Text(
-                          entry.modelUsed,
-                          style: GoogleFonts.cairo(fontSize: 12, color: Colors.grey),
-                        ),
-                      ],
+                    Text(
+                      _formatDate(entry.createdAt),
+                      style: GoogleFonts.cairo(fontSize: 12, color: Colors.white54),
                     ),
                   ],
                 ),
               ),
-              Icon(Icons.chevron_right_rounded, color: theme.colorScheme.secondary),
+              Icon(Icons.arrow_forward_ios_rounded, color: theme.colorScheme.tertiary, size: 16),
             ],
           ),
         ),
       ),
-    ).animate().fadeIn(delay: (index * 100).ms).slideX(begin: 0.2, end: 0);
+    ).animate().fadeIn(delay: (index * 80).ms).slideX(begin: 0.1, end: 0);
+  }
+
+  String _formatDate(DateTime date) {
+    return '${date.day}/${date.month}/${date.year}';
   }
 }
 
@@ -205,52 +206,40 @@ class _BiographyDetailScreen extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
 
     return Scaffold(
       extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: Text(
           entry.figureName,
-          style: GoogleFonts.amiri(fontSize: 22, color: theme.colorScheme.tertiary, fontWeight: FontWeight.bold),
+          style: GoogleFonts.cairo(fontSize: 20, color: theme.colorScheme.tertiary, fontWeight: FontWeight.bold),
         ),
-        iconTheme: IconThemeData(color: theme.colorScheme.tertiary),
       ),
       body: Container(
-        decoration: BoxDecoration(
-          gradient: isDark ? AppTheme.darkGradient : AppTheme.lightGradient,
-        ),
+        decoration: const BoxDecoration(gradient: AppTheme.mainGradient),
         child: SafeArea(
-          child: Hero(
-            tag: 'bio_${entry.createdAt}',
-            child: Material(
-              color: Colors.transparent,
-              child: Container(
-                margin: const EdgeInsets.all(16),
-                padding: const EdgeInsets.all(20),
-                decoration: BoxDecoration(
-                  color: theme.colorScheme.surface,
-                  borderRadius: BorderRadius.circular(20),
-                  border: Border.all(color: theme.colorScheme.secondary.withValues(alpha: 0.3), width: 1.5),
-                ),
-                child: SingleChildScrollView(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.stretch,
-                    children: [
-                      Text(
-                        entry.biography,
-                        style: GoogleFonts.cairo(fontSize: 16, height: 1.8, color: theme.textTheme.bodyMedium?.color),
-                        textDirection: TextDirection.rtl, // Note: For l10n this might need logic
-                      ),
-                    ],
-                  ),
+          child: SingleChildScrollView(
+            padding: const EdgeInsets.all(24),
+            physics: const BouncingScrollPhysics(),
+            child: Container(
+              padding: const EdgeInsets.all(24),
+              decoration: BoxDecoration(
+                color: Colors.white.withOpacity(0.05),
+                borderRadius: BorderRadius.circular(32),
+                border: Border.all(color: Colors.white.withOpacity(0.1)),
+              ),
+              child: MarkdownBody(
+                data: entry.biography,
+                styleSheet: MarkdownStyleSheet(
+                  h1: GoogleFonts.cairo(color: theme.colorScheme.tertiary, fontWeight: FontWeight.bold, fontSize: 24),
+                  h2: GoogleFonts.cairo(color: theme.colorScheme.primary, fontWeight: FontWeight.bold, fontSize: 20),
+                  p: GoogleFonts.cairo(fontSize: 16, height: 1.8, color: Colors.white.withOpacity(0.85)),
                 ),
               ),
             ),
-          ),
+          ).animate().fadeIn(duration: 600.ms).slideY(begin: 0.1, end: 0),
         ),
       ),
     );
   }
 }
-

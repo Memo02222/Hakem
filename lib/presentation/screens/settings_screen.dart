@@ -1,8 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'package:flutter_animate/flutter_animate.dart';
 
-import '../../core/localization/app_localizations.dart';
+import '../../core/constants/app_strings.dart';
+import '../../core/theme/app_theme.dart';
 import '../../domain/providers/history_provider.dart';
 import '../../domain/providers/settings_provider.dart';
 
@@ -11,140 +13,228 @@ class SettingsScreen extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
-    final themeMode = ref.watch(themeModeProvider);
-    final locale = ref.watch(localeProvider);
-    final strings = AppLocalizations.of(context, locale);
     final theme = Theme.of(context);
+    final selectedModel = ref.watch(selectedModelProvider);
 
     return Scaffold(
+      extendBodyBehindAppBar: true,
       appBar: AppBar(
         title: Text(
-          strings.settingsTitle,
-          style: GoogleFonts.amiri(
-            fontSize: 24,
+          AppStrings.settingsTitle,
+          style: GoogleFonts.cairo(
+            fontSize: 22,
             fontWeight: FontWeight.bold,
-            color: theme.colorScheme.primary,
+            color: theme.colorScheme.tertiary,
           ),
         ),
       ),
-      body: ListView(
-        padding: const EdgeInsets.all(16),
-        children: [
-          // Theme Toggle
-          _SettingsTile(
-            icon: themeMode == ThemeMode.dark ? Icons.dark_mode : Icons.light_mode,
-            title: strings.theme,
-            trailing: Switch(
-              value: themeMode == ThemeMode.dark,
-              onChanged: (_) => ref.read(themeModeProvider.notifier).toggleTheme(),
-              activeThumbColor: theme.colorScheme.primary,
-            ),
+      body: Container(
+        decoration: const BoxDecoration(gradient: AppTheme.mainGradient),
+        child: SafeArea(
+          child: ListView(
+            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 20),
+            children: [
+              _buildSectionHeader(AppStrings.modelSelection, theme),
+              const SizedBox(height: 16),
+              _buildModelOption(
+                context: context,
+                ref: ref,
+                title: 'Gemini 1.5 Flash',
+                subtitle: 'سرعة استثنائية وأداء متوازن',
+                value: 'gemini-1.5-flash',
+                currentValue: selectedModel,
+                icon: Icons.bolt_rounded,
+                theme: theme,
+              ),
+              const SizedBox(height: 12),
+              _buildModelOption(
+                context: context,
+                ref: ref,
+                title: 'Gemini 1.5 Pro',
+                subtitle: 'أقصى درجات الذكاء والتحليل التاريخي',
+                value: 'gemini-1.5-pro',
+                currentValue: selectedModel,
+                icon: Icons.auto_awesome_rounded,
+                theme: theme,
+              ),
+              const SizedBox(height: 40),
+              _buildSectionHeader(AppStrings.clearHistory, theme),
+              const SizedBox(height: 16),
+              _buildActionTile(
+                title: AppStrings.clearHistory,
+                subtitle: 'حذف جميع البيانات المحفوظة محلياً',
+                icon: Icons.delete_forever_rounded,
+                color: Colors.redAccent,
+                theme: theme,
+                onTap: () => _handleClearHistory(context, ref),
+              ),
+            ],
           ),
-          const SizedBox(height: 12),
-          // Language Toggle
-          _SettingsTile(
-            icon: Icons.language_rounded,
-            title: strings.language,
-            trailing: DropdownButtonHideUnderline(
-              child: DropdownButton<String>(
-                value: locale.languageCode,
-                items: [
-                  DropdownMenuItem(
-                    value: 'ar',
-                    child: Text('العربية', style: GoogleFonts.cairo()),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSectionHeader(String title, ThemeData theme) {
+    return Text(
+      title,
+      style: GoogleFonts.cairo(
+        fontSize: 14,
+        fontWeight: FontWeight.bold,
+        color: theme.colorScheme.primary,
+        letterSpacing: 1,
+      ),
+    ).animate().fadeIn().slideX(begin: -0.1);
+  }
+
+  Widget _buildModelOption({
+    required BuildContext context,
+    required WidgetRef ref,
+    required String title,
+    required String subtitle,
+    required String value,
+    required String currentValue,
+    required IconData icon,
+    required ThemeData theme,
+  }) {
+    final isSelected = value == currentValue;
+    
+    return GestureDetector(
+      onTap: () => ref.read(selectedModelProvider.notifier).setModel(value),
+      child: AnimatedContainer(
+        duration: 300.ms,
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: isSelected ? theme.colorScheme.primary.withOpacity(0.1) : Colors.white.withOpacity(0.05),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(
+            color: isSelected ? theme.colorScheme.primary : Colors.white.withOpacity(0.1),
+            width: isSelected ? 2 : 1,
+          ),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: isSelected ? theme.colorScheme.primary : Colors.white.withOpacity(0.05),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: isSelected ? Colors.white : Colors.white54, size: 24),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.cairo(
+                      fontWeight: FontWeight.bold,
+                      fontSize: 16,
+                      color: isSelected ? Colors.white : Colors.white70,
+                    ),
                   ),
-                  DropdownMenuItem(
-                    value: 'en',
-                    child: Text('English', style: GoogleFonts.cairo()),
+                  Text(
+                    subtitle,
+                    style: GoogleFonts.cairo(fontSize: 12, color: Colors.white54),
                   ),
                 ],
-                onChanged: (val) {
-                  if (val != null) {
-                    ref.read(localeProvider.notifier).setLocale(Locale(val));
-                  }
-                },
               ),
             ),
+            if (isSelected)
+              const Icon(Icons.check_circle_rounded, color: Colors.white, size: 24),
+          ],
+        ),
+      ),
+    ).animate().fadeIn(delay: 200.ms).slideY(begin: 0.1);
+  }
+
+  Widget _buildActionTile({
+    required String title,
+    required String subtitle,
+    required IconData icon,
+    required Color color,
+    required ThemeData theme,
+    required VoidCallback onTap,
+  }) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.all(20),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.05),
+          borderRadius: BorderRadius.circular(24),
+          border: Border.all(color: Colors.white.withOpacity(0.1)),
+        ),
+        child: Row(
+          children: [
+            Container(
+              padding: const EdgeInsets.all(12),
+              decoration: BoxDecoration(
+                color: color.withOpacity(0.1),
+                shape: BoxShape.circle,
+              ),
+              child: Icon(icon, color: color, size: 24),
+            ),
+            const SizedBox(width: 16),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    title,
+                    style: GoogleFonts.cairo(fontWeight: FontWeight.bold, fontSize: 16, color: Colors.white),
+                  ),
+                  Text(
+                    subtitle,
+                    style: GoogleFonts.cairo(fontSize: 12, color: Colors.white54),
+                  ),
+                ],
+              ),
+            ),
+          ],
+        ),
+      ),
+    ).animate().fadeIn(delay: 400.ms).slideY(begin: 0.1);
+  }
+
+  Future<void> _handleClearHistory(BuildContext context, WidgetRef ref) async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (_) => AlertDialog(
+        backgroundColor: AppTheme.deepEmerald,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+        title: Text(AppStrings.clearHistory, style: GoogleFonts.cairo(fontWeight: FontWeight.bold, color: Colors.white)),
+        content: Text(AppStrings.clearHistoryDesc, style: GoogleFonts.cairo(color: Colors.white70)),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: Text(AppStrings.cancel, style: GoogleFonts.cairo(color: Colors.white54)),
           ),
-          const SizedBox(height: 12),
-          // Clear History
-          _SettingsTile(
-            icon: Icons.delete_forever_rounded,
-            title: strings.clearHistory,
-            iconColor: Colors.redAccent,
-            onTap: () async {
-              final confirmed = await showDialog<bool>(
-                context: context,
-                builder: (_) => AlertDialog(
-                  title: Text(strings.clearHistory, style: GoogleFonts.amiri(fontWeight: FontWeight.bold)),
-                  content: Text(strings.clearHistoryDesc, style: GoogleFonts.cairo()),
-                  actions: [
-                    TextButton(
-                      onPressed: () => Navigator.pop(context, false),
-                      child: Text(strings.cancel, style: GoogleFonts.cairo()),
-                    ),
-                    ElevatedButton(
-                      style: ElevatedButton.styleFrom(backgroundColor: Colors.redAccent),
-                      onPressed: () => Navigator.pop(context, true),
-                      child: Text(strings.clear, style: GoogleFonts.cairo(color: Colors.white)),
-                    ),
-                  ],
-                ),
-              );
-              if (confirmed == true) {
-                ref.read(historyProvider.notifier).clearAll();
-                if (context.mounted) {
-                  ScaffoldMessenger.of(context).showSnackBar(
-                    const SnackBar(content: Text('تم المسح بنجاح')),
-                  );
-                }
-              }
-            },
+          ElevatedButton(
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.redAccent,
+              foregroundColor: Colors.white,
+              padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+            ),
+            onPressed: () => Navigator.pop(context, true),
+            child: Text(AppStrings.clear, style: GoogleFonts.cairo(fontWeight: FontWeight.bold)),
           ),
         ],
       ),
     );
-  }
-}
 
-class _SettingsTile extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final Widget? trailing;
-  final VoidCallback? onTap;
-  final Color? iconColor;
-
-  const _SettingsTile({
-    required this.icon,
-    required this.title,
-    this.trailing,
-    this.onTap,
-    this.iconColor,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return ListTile(
-      onTap: onTap,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: theme.colorScheme.primary.withValues(alpha: 0.1)),
-      ),
-      tileColor: theme.colorScheme.surface,
-      leading: Container(
-        padding: const EdgeInsets.all(8),
-        decoration: BoxDecoration(
-          color: (iconColor ?? theme.colorScheme.primary).withValues(alpha: 0.1),
-          shape: BoxShape.circle,
-        ),
-        child: Icon(icon, color: iconColor ?? theme.colorScheme.primary),
-      ),
-      title: Text(
-        title,
-        style: GoogleFonts.cairo(fontWeight: FontWeight.w600, fontSize: 16),
-      ),
-      trailing: trailing ?? (onTap != null ? Icon(Icons.chevron_right, color: theme.colorScheme.primary) : null),
-    );
+    if (confirmed == true) {
+      ref.read(historyProvider.notifier).clearAll();
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            backgroundColor: AppTheme.primaryEmerald,
+            content: Text('تم مسح السجل بنجاح', style: GoogleFonts.cairo(fontWeight: FontWeight.bold)),
+          ),
+        );
+      }
+    }
   }
 }

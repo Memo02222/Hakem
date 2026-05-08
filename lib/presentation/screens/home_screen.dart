@@ -5,7 +5,7 @@ import 'package:flutter_animate/flutter_animate.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 
-import '../../core/localization/app_localizations.dart';
+import '../../core/constants/app_strings.dart';
 import '../../core/theme/app_theme.dart';
 import '../../domain/providers/biography_provider.dart';
 import '../../domain/providers/history_provider.dart';
@@ -42,15 +42,10 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
   @override
   Widget build(BuildContext context) {
-    final locale = ref.watch(localeProvider);
-    final strings = AppLocalizations.of(context, locale);
     final theme = Theme.of(context);
-    final isDark = theme.brightness == Brightness.dark;
-
     final biographyState = ref.watch(biographyProvider);
     final isLoading = biographyState is BiographyLoading;
 
-    // Listen to success state to save history
     ref.listen<BiographyState>(biographyProvider, (prev, next) {
       if (next is BiographySuccess && prev is BiographyLoading) {
         final name = _nameController.text.trim();
@@ -68,235 +63,259 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       extendBodyBehindAppBar: true,
-      resizeToAvoidBottomInset: true,
-      appBar: _buildAppBar(context, strings, theme),
       body: Container(
-        decoration: BoxDecoration(
-          gradient: isDark ? AppTheme.darkGradient : AppTheme.lightGradient,
-        ),
+        decoration: const BoxDecoration(gradient: AppTheme.mainGradient),
         child: SafeArea(
-          child: SingleChildScrollView(
-            physics: const ClampingScrollPhysics(),
-            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                _buildHeader(strings, theme)
-                    .animate()
-                    .slideY(begin: -0.2, end: 0, curve: Curves.easeOutCubic, duration: 800.ms)
-                    .fadeIn(duration: 800.ms),
-                const SizedBox(height: 24),
-                _buildSearchField(strings, theme, isLoading)
-                    .animate(target: isLoading ? 0.95 : 1)
-                    .scale(duration: 300.ms),
-                const SizedBox(height: 16),
-                _buildSearchButton(strings, theme, isLoading),
-                const SizedBox(height: 24),
-                _buildResultArea(biographyState, strings, theme)
-                    .animate(target: (biographyState is BiographyIdle) ? 0 : 1)
-                    .slideY(begin: 0.1, end: 0, curve: Curves.easeOutCubic, duration: 600.ms)
-                    .fadeIn(duration: 600.ms),
-                const SizedBox(height: 20),
-              ],
-            ),
+          child: Column(
+            children: [
+              _buildHeader(theme),
+              Expanded(
+                child: SingleChildScrollView(
+                  physics: const BouncingScrollPhysics(),
+                  padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 8),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
+                      const SizedBox(height: 12),
+                      _buildWelcomeText(theme),
+                      const SizedBox(height: 32),
+                      _buildSearchSection(theme, isLoading),
+                      const SizedBox(height: 24),
+                      _buildResultArea(biographyState, theme),
+                      const SizedBox(height: 40),
+                    ],
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
 
-  PreferredSizeWidget _buildAppBar(BuildContext context, AppStrings strings, ThemeData theme) {
+  Widget _buildHeader(ThemeData theme) {
     final selectedModel = ref.watch(selectedModelProvider);
-
-    return AppBar(
-      centerTitle: false,
-      title: Text(
-        '⟡ ${strings.appName}',
-        style: GoogleFonts.amiri(
-          fontWeight: FontWeight.bold,
-          fontSize: 24,
-          color: theme.colorScheme.tertiary,
-        ),
-      ),
-      actions: [
-        IconButton(
-          onPressed: () => context.push('/history'),
-          icon: Icon(Icons.history_rounded, color: theme.colorScheme.tertiary),
-          tooltip: strings.historyTitle,
-        ),
-        IconButton(
-          onPressed: () => context.push('/settings'),
-          icon: Icon(Icons.settings_rounded, color: theme.colorScheme.tertiary),
-          tooltip: strings.settingsTitle,
-        ),
-        Container(
-          margin: const EdgeInsets.only(left: 8, right: 8, top: 8, bottom: 8),
-          padding: const EdgeInsets.symmetric(horizontal: 10),
-          decoration: BoxDecoration(
-            color: Colors.white.withValues(alpha: 0.12),
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: theme.colorScheme.tertiary.withValues(alpha: 0.4)),
-          ),
-          child: DropdownButtonHideUnderline(
-            child: DropdownButton<String>(
-              value: selectedModel,
-              dropdownColor: theme.colorScheme.surface,
-              style: GoogleFonts.cairo(color: theme.colorScheme.tertiary, fontWeight: FontWeight.bold, fontSize: 12),
-              icon: Icon(Icons.keyboard_arrow_down_rounded, color: theme.colorScheme.tertiary, size: 20),
-              items: const [
-                DropdownMenuItem(value: 'gemini-2.5-flash', child: Text('2.5 Flash')),
-                DropdownMenuItem(value: 'gemini-2.5-pro', child: Text('2.5 Pro')),
-                DropdownMenuItem(value: 'gemini-pro-latest', child: Text('Pro Latest')),
-              ],
-              onChanged: (val) {
-                if (val != null) {
-                  ref.read(selectedModelProvider.notifier).setModel(val);
-                }
-              },
+    
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+      child: Row(
+        children: [
+          const HakeemLogo(size: 40),
+          const SizedBox(width: 12),
+          Text(
+            AppStrings.appName,
+            style: GoogleFonts.cairo(
+              fontWeight: FontWeight.bold,
+              fontSize: 20,
+              color: theme.colorScheme.tertiary,
             ),
           ),
+          const Spacer(),
+          _buildModelSelector(theme, selectedModel),
+          IconButton(
+            onPressed: () => context.push('/history'),
+            icon: Icon(Icons.history_rounded, color: theme.colorScheme.tertiary),
+          ),
+          IconButton(
+            onPressed: () => context.push('/settings'),
+            icon: Icon(Icons.settings_rounded, color: theme.colorScheme.tertiary),
+          ),
+        ],
+      ),
+    ).animate().fadeIn(duration: 600.ms).slideY(begin: -0.2, end: 0);
+  }
+
+  Widget _buildModelSelector(ThemeData theme, String selectedModel) {
+    return Container(
+      margin: const EdgeInsets.only(left: 4),
+      padding: const EdgeInsets.symmetric(horizontal: 12),
+      decoration: BoxDecoration(
+        color: Colors.white.withOpacity(0.08),
+        borderRadius: BorderRadius.circular(16),
+        border: Border.all(color: theme.colorScheme.primary.withOpacity(0.2)),
+      ),
+      child: DropdownButtonHideUnderline(
+        child: DropdownButton<String>(
+          value: selectedModel,
+          dropdownColor: theme.colorScheme.surface,
+          style: GoogleFonts.cairo(color: theme.colorScheme.primary, fontWeight: FontWeight.bold, fontSize: 11),
+          icon: Icon(Icons.bolt_rounded, color: theme.colorScheme.primary, size: 16),
+          items: const [
+            DropdownMenuItem(value: 'gemini-1.5-flash', child: Text('Flash')),
+            DropdownMenuItem(value: 'gemini-1.5-pro', child: Text('Pro')),
+          ],
+          onChanged: (val) {
+            if (val != null) {
+              ref.read(selectedModelProvider.notifier).setModel(val);
+            }
+          },
         ),
-      ],
+      ),
     );
   }
 
-  Widget _buildHeader(AppStrings strings, ThemeData theme) {
+  Widget _buildWelcomeText(ThemeData theme) {
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
-        HakeemLogo(
-          size: 100,
-          primaryColor: theme.colorScheme.primary,
-          accentColor: theme.colorScheme.tertiary,
-        ),
-        const SizedBox(height: 16),
         Text(
-          strings.subtitle.split('\n')[0],
-          style: GoogleFonts.amiri(
+          AppStrings.subtitleHeader,
+          style: GoogleFonts.cairo(
             fontSize: 28,
-            fontWeight: FontWeight.bold,
-            color: theme.colorScheme.tertiary,
-            shadows: [Shadow(color: Colors.black.withValues(alpha: 0.3), blurRadius: 4)],
+            fontWeight: FontWeight.w900,
+            color: Colors.white,
+            height: 1.2,
           ),
-        ),
+        ).animate().fadeIn(delay: 200.ms).slideX(begin: -0.1, end: 0),
         const SizedBox(height: 8),
         Text(
-          strings.subtitle.split('\n')[1],
-          textAlign: TextAlign.center,
+          AppStrings.subtitleDesc,
           style: GoogleFonts.cairo(
-            fontSize: 14,
-            color: Colors.white.withValues(alpha: 0.8),
+            fontSize: 15,
+            color: Colors.white70,
             height: 1.5,
+          ),
+        ).animate().fadeIn(delay: 400.ms).slideX(begin: -0.1, end: 0),
+      ],
+    );
+  }
+
+  Widget _buildSearchSection(ThemeData theme, bool isLoading) {
+    return Column(
+      children: [
+        Animate(
+          effects: [
+            FadeEffect(delay: 600.ms),
+            ScaleEffect(begin: const Offset(0.95, 0.95)),
+          ],
+          child: Container(
+            decoration: BoxDecoration(
+              boxShadow: [
+                BoxShadow(
+                  color: theme.colorScheme.primary.withOpacity(0.1),
+                  blurRadius: 20,
+                  offset: const Offset(0, 10),
+                ),
+              ],
+            ),
+            child: TextField(
+              controller: _nameController,
+              focusNode: _focusNode,
+              enabled: !isLoading,
+              textInputAction: TextInputAction.search,
+              style: GoogleFonts.cairo(fontSize: 18, color: Colors.white),
+              decoration: const InputDecoration(
+                hintText: AppStrings.searchHint,
+                prefixIcon: Icon(Icons.search_rounded, size: 24),
+              ),
+              onSubmitted: (_) => _fetchBiography(),
+            ),
+          ),
+        ),
+        const SizedBox(height: 16),
+        Animate(
+          effects: [
+            FadeEffect(delay: 800.ms),
+            SlideEffect(begin: const Offset(0, 0.2), end: Offset.zero),
+          ],
+          child: SizedBox(
+            width: double.infinity,
+            child: ElevatedButton(
+              onPressed: isLoading ? null : _fetchBiography,
+              style: ElevatedButton.styleFrom(
+                padding: const EdgeInsets.symmetric(vertical: 20),
+              ),
+              child: isLoading
+                  ? const SizedBox(
+                      height: 24,
+                      width: 24,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2.5,
+                        color: AppTheme.midnightTeal,
+                      ),
+                    )
+                  : Row(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      children: [
+                        const Icon(Icons.auto_stories_rounded, size: 22),
+                        const SizedBox(width: 12),
+                        Text(AppStrings.searchButton),
+                      ],
+                    ),
+            ),
           ),
         ),
       ],
     );
   }
 
-  Widget _buildSearchField(AppStrings strings, ThemeData theme, bool isLoading) {
-    return Container(
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(18),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.2),
-            blurRadius: 15,
-            offset: const Offset(0, 6),
-          ),
-        ],
-      ),
-      child: TextField(
-        controller: _nameController,
-        focusNode: _focusNode,
-        enabled: !isLoading,
-        textInputAction: TextInputAction.search,
-        style: GoogleFonts.amiri(fontSize: 20, color: theme.colorScheme.onSurface, fontWeight: FontWeight.bold),
-        decoration: InputDecoration(
-          hintText: strings.searchHint,
-          prefixIcon: Icon(Icons.search_rounded, color: theme.colorScheme.onSurface, size: 28),
-          contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 18),
-        ),
-        onSubmitted: (_) => _fetchBiography(),
-      ),
-    );
-  }
-
-  Widget _buildSearchButton(AppStrings strings, ThemeData theme, bool isLoading) {
-    return ElevatedButton(
-      onPressed: isLoading ? null : _fetchBiography,
-      child: Row(
-        mainAxisAlignment: MainAxisAlignment.center,
-        children: [
-          const Icon(Icons.auto_stories_rounded, size: 26),
-          const SizedBox(width: 10),
-          Text(
-            isLoading ? strings.loadingText : strings.searchButton,
-            style: GoogleFonts.amiri(fontSize: 22, fontWeight: FontWeight.bold),
-          ),
-        ],
-      ),
-    ).animate(target: isLoading ? 0 : 1).shimmer(duration: const Duration(seconds: 2), curve: Curves.easeInOut);
-  }
-
-  Widget _buildResultArea(BiographyState state, AppStrings strings, ThemeData theme) {
+  Widget _buildResultArea(BiographyState state, ThemeData theme) {
     if (state is BiographyIdle) {
-      return _buildEmptyState(strings, theme);
+      return const SizedBox();
     }
 
-    return Container(
-      constraints: const BoxConstraints(minHeight: 200),
-      padding: const EdgeInsets.all(20),
-      decoration: BoxDecoration(
-        color: theme.colorScheme.surface,
-        borderRadius: BorderRadius.circular(22),
-        border: Border.all(color: theme.colorScheme.secondary.withValues(alpha: 0.5), width: 1.5),
-        boxShadow: [
-          BoxShadow(
-            color: Colors.black.withValues(alpha: 0.1),
-            blurRadius: 20,
-            spreadRadius: 2,
-            offset: const Offset(0, 8),
-          ),
-        ],
+    return Animate(
+      effects: [
+        FadeEffect(duration: 600.ms),
+        SlideEffect(begin: const Offset(0, 0.1), end: Offset.zero),
+      ],
+      child: Container(
+        constraints: const BoxConstraints(minHeight: 300),
+        padding: const EdgeInsets.all(24),
+        decoration: BoxDecoration(
+          color: Colors.white.withOpacity(0.05),
+          borderRadius: BorderRadius.circular(32),
+          border: Border.all(color: Colors.white.withOpacity(0.1)),
+          boxShadow: [
+            BoxShadow(
+              color: Colors.black.withOpacity(0.2),
+              blurRadius: 40,
+              offset: const Offset(0, 20),
+            ),
+          ],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(32),
+          child: switch (state) {
+            BiographyLoading() => _buildLoading(theme),
+            BiographyError(:final message) => _buildError(message, theme),
+            BiographySuccess(:final text) => _buildContent(text, theme),
+            _ => const SizedBox(),
+          },
+        ),
       ),
-      child: switch (state) {
-        BiographyLoading() => _buildLoading(strings, theme),
-        BiographyError(:final message) => _buildError(message, theme),
-        BiographySuccess(:final text) => _buildContent(text, theme),
-        _ => const SizedBox(),
-      },
     );
   }
 
-  Widget _buildLoading(AppStrings strings, ThemeData theme) {
+  Widget _buildLoading(ThemeData theme) {
     return Column(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        HakeemLogo(
-          size: 60,
-          primaryColor: theme.colorScheme.primary,
-          accentColor: theme.colorScheme.secondary,
-        ).animate(onPlay: (ctrl) => ctrl.repeat()).rotate(duration: const Duration(seconds: 2)),
-        const SizedBox(height: 20),
+        const HakeemLogo(size: 80)
+            .animate(onPlay: (c) => c.repeat())
+            .shimmer(duration: 1500.ms)
+            .scale(begin: const Offset(0.8, 0.8), end: const Offset(1.1, 1.1), curve: Curves.easeInOutSine),
+        const SizedBox(height: 32),
         Text(
-          strings.loadingText,
+          AppStrings.loadingText,
           textAlign: TextAlign.center,
-          style: GoogleFonts.cairo(fontSize: 16, color: theme.colorScheme.onSurface, fontWeight: FontWeight.w600),
-        ),
+          style: GoogleFonts.cairo(fontSize: 16, color: theme.colorScheme.primary, fontWeight: FontWeight.bold),
+        ).animate(onPlay: (c) => c.repeat()).fadeIn(duration: 1000.ms).then().fadeOut(duration: 1000.ms),
       ],
     );
   }
 
   Widget _buildError(String message, ThemeData theme) {
     return Column(
-      mainAxisSize: MainAxisSize.min,
+      mainAxisAlignment: MainAxisAlignment.center,
       children: [
-        const Icon(Icons.error_outline_rounded, color: Colors.redAccent, size: 48),
-        const SizedBox(height: 12),
+        const Icon(Icons.auto_fix_off_rounded, color: Colors.orangeAccent, size: 64),
+        const SizedBox(height: 20),
         Text(
           message,
           textAlign: TextAlign.center,
-          style: GoogleFonts.cairo(color: Colors.redAccent, fontSize: 15, fontWeight: FontWeight.w600),
+          style: GoogleFonts.cairo(color: Colors.orangeAccent, fontSize: 16, fontWeight: FontWeight.bold),
         ),
       ],
     );
@@ -305,36 +324,19 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   Widget _buildContent(String text, ThemeData theme) {
     return MarkdownBody(
       data: text,
+      selectable: true,
       styleSheet: MarkdownStyleSheet(
-        h1: GoogleFonts.amiri(color: theme.colorScheme.onSurface, fontWeight: FontWeight.bold, fontSize: 26),
-        h2: GoogleFonts.amiri(color: theme.colorScheme.secondary, fontWeight: FontWeight.bold, fontSize: 22),
-        h3: GoogleFonts.amiri(color: theme.colorScheme.secondary, fontWeight: FontWeight.bold, fontSize: 18),
-        p: GoogleFonts.cairo(fontSize: 16, height: 1.9, color: theme.textTheme.bodyMedium?.color),
-        listBullet: TextStyle(color: theme.colorScheme.secondary, fontSize: 18),
+        h1: GoogleFonts.cairo(color: theme.colorScheme.tertiary, fontWeight: FontWeight.bold, fontSize: 28, height: 1.5),
+        h2: GoogleFonts.cairo(color: theme.colorScheme.primary, fontWeight: FontWeight.bold, fontSize: 22, height: 1.5),
+        p: GoogleFonts.cairo(fontSize: 17, height: 1.8, color: Colors.white.withOpacity(0.85)),
+        listBullet: TextStyle(color: theme.colorScheme.primary, fontSize: 20),
         blockquoteDecoration: BoxDecoration(
-          color: theme.colorScheme.secondary.withValues(alpha: 0.1),
-          borderRadius: BorderRadius.circular(8),
-          border: Border(left: BorderSide(color: theme.colorScheme.secondary, width: 4)),
+          color: theme.colorScheme.primary.withOpacity(0.1),
+          borderRadius: BorderRadius.circular(12),
+          border: Border(right: BorderSide(color: theme.colorScheme.primary, width: 4)),
         ),
-        blockquote: GoogleFonts.amiri(fontSize: 18, color: theme.colorScheme.onSurface, fontStyle: FontStyle.italic, height: 1.7),
-      ),
-    );
-  }
-
-  Widget _buildEmptyState(AppStrings strings, ThemeData theme) {
-    return Center(
-      child: Column(
-        children: [
-          Icon(Icons.menu_book_rounded, size: 80, color: Colors.white.withValues(alpha: 0.2)),
-          const SizedBox(height: 14),
-          Text(
-            '${strings.emptyState}\n${strings.emptyStateDesc}',
-            textAlign: TextAlign.center,
-            style: GoogleFonts.amiri(fontSize: 20, color: Colors.white.withValues(alpha: 0.5)),
-          ),
-        ],
+        blockquote: GoogleFonts.cairo(fontSize: 18, color: Colors.white, fontStyle: FontStyle.italic, height: 1.7),
       ),
     );
   }
 }
-
